@@ -1,0 +1,55 @@
+name: Sync to Google Drive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 21 * * *"
+
+concurrency:
+  group: sync-gdrive
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+
+      - name: Configure rclone
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+
+      - name: Sync files to Google Drive
+        env:
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          rclone sync . "gdrive:" \
+            --drive-root-folder-id "$GDRIVE_FOLDER_ID" \
+            --exclude ".git/**" \
+            --exclude ".github/**" \
+            --exclude ".codex/**" \
+            --exclude ".agents/**" \
+            --exclude "chroma_db/**" \
+            --exclude ".DS_Store" \
+            --exclude "*.env" \
+            --checksum \
+            --fast-list \
+            --transfers 4 \
+            --checkers 8 \
+            --tpslimit 6 \
+            --tpslimit-burst 6 \
+            --drive-pacer-min-sleep 100ms \
+            --drive-pacer-burst 20 \
+            --retries 5 \
+            --retries-sleep 30s \
+            --verbose
