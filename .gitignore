@@ -1,0 +1,13 @@
+.DS_Store
+*.swp
+.idea/
+.vscode/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.ipynb_checkpoints/
+chroma_db/
+.env
+.env.*
+!.env.example
